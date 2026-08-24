@@ -421,81 +421,113 @@ export default function CustomerDashboard() {
           <div className="p-6">
 
 
-              <h2 className="text-xl font-bold text-gray-900 mb-6 shrink-0">Mau ke mana hari ini?</h2>
-              
-              <form onSubmit={handleSearch} className="space-y-4 shrink-0">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Titik Jemput</label>
-                  <div className="flex gap-2">
-                    <input 
-                      type="text" 
-                      value={pickupInput}
-                      onChange={(e) => setPickupInput(e.target.value)}
-                      placeholder="Lokasi penjemputan" 
-                      disabled={orderStatus !== 'idle'}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-emerald-500 focus:border-emerald-500 bg-white text-gray-900 disabled:bg-gray-100" 
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if ('geolocation' in navigator) {
-                          toast.loading('Mencari lokasi...', { id: 'gps' })
-                          navigator.geolocation.getCurrentPosition(
-                            async (pos) => {
-                              const lat = pos.coords.latitude
-                              const lng = pos.coords.longitude
-                              try {
-                                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`)
-                                const data = await res.json()
-                                setPickupInput(data.display_name || 'Lokasi Saya')
-                                setPickupCoords([lat, lng])
-                                toast.success('Lokasi ditemukan!', { id: 'gps' })
-                              } catch(e) {}
-                            },
-                            (err) => {
-                              toast.dismiss('gps')
-                              toast.error('Gagal: ' + err.message)
-                            },
-                            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-                          )
-                        } else {
-                          toast.error('Browser tidak mendukung GPS')
-                        }
-                      }}
-                      className="shrink-0 bg-emerald-100 text-emerald-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-emerald-200"
-                    >
-                      📍 GPS Saya
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tujuan (Ketik / Klik Peta)</label>
-                  <input 
-                    type="text" 
-                    value={destInput}
-                    onChange={(e) => setDestInput(e.target.value)}
-                    placeholder="Masukkan lokasi tujuan (contoh: Monas)" 
-                    required
-                    disabled={orderStatus !== 'idle'}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-emerald-500 focus:border-emerald-500 bg-white text-gray-900 disabled:bg-gray-100" 
-                  />
-                </div>
-                
-                {error && (
-                  <div className="text-sm text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">
-                    {error}
-                  </div>
-                )}
+              {orderStatus === 'idle' ? (
+                <>
+                  <h2 className="text-xl font-bold text-gray-900 mb-6 shrink-0">Mau ke mana hari ini?</h2>
+                  
+                  <form onSubmit={handleSearch} className="space-y-4 shrink-0">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Titik Jemput</label>
+                      <div className="flex gap-2">
+                        <input 
+                          type="text" 
+                          value={pickupInput}
+                          onChange={(e) => setPickupInput(e.target.value)}
+                          placeholder="Lokasi penjemputan" 
+                          disabled={orderStatus !== 'idle'}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-emerald-500 focus:border-emerald-500 bg-white text-gray-900 disabled:bg-gray-100" 
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if ('geolocation' in navigator) {
+                              toast.loading('Mencari lokasi...', { id: 'gps' })
+                              navigator.geolocation.getCurrentPosition(
+                                async (pos) => {
+                                  const lat = pos.coords.latitude
+                                  const lng = pos.coords.longitude
+                                  try {
+                                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`)
+                                    const data = await res.json()
+                                    setPickupInput(data.display_name || 'Lokasi Saya')
+                                    setPickupCoords([lat, lng])
+                                    toast.success('Lokasi ditemukan!', { id: 'gps' })
+                                  } catch(e) {}
+                                },
+                                (err) => {
+                                  toast.dismiss('gps')
+                                  if (err.code === 1) { // PERMISSION_DENIED
+                                    toast.error('Akses lokasi ditolak. Ketuk ikon gembok 🔒 di samping URL bar, pilih "Permissions", lalu izinkan "Location".', { duration: 6000 })
+                                  } else if (err.code === 2) { // POSITION_UNAVAILABLE
+                                    toast.error('Sinyal GPS tidak tersedia. Pastikan fitur Lokasi di HP Anda menyala.')
+                                  } else if (err.code === 3) { // TIMEOUT
+                                    toast.error('Waktu pencarian lokasi habis. Coba cari area terbuka agar sinyal lebih kuat.')
+                                  } else {
+                                    toast.error('Gagal: ' + err.message)
+                                  }
+                                },
+                                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                              )
+                            } else {
+                              toast.error('Browser tidak mendukung GPS')
+                            }
+                          }}
+                          className="shrink-0 bg-emerald-100 text-emerald-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-emerald-200"
+                        >
+                          📍 GPS Saya
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Tujuan (Ketik / Klik Peta)</label>
+                      <input 
+                        type="text" 
+                        value={destInput}
+                        onChange={(e) => setDestInput(e.target.value)}
+                        placeholder="Masukkan lokasi tujuan (contoh: Monas)" 
+                        required
+                        disabled={orderStatus !== 'idle'}
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-emerald-500 focus:border-emerald-500 bg-white text-gray-900 disabled:bg-gray-100" 
+                      />
+                    </div>
+                    
+                    {error && (
+                      <div className="text-sm text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">
+                        {error}
+                      </div>
+                    )}
 
-                <button 
-                  type="submit" 
-                  disabled={loading || orderStatus !== 'idle'}
-                  className="w-full bg-emerald-600 text-white font-medium py-3 rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
-                >
-                  {loading && <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>}
-                  {loading ? 'Menghitung rute...' : 'Cari Rute & Harga'}
-                </button>
-              </form>
+                    <button 
+                      type="submit" 
+                      disabled={loading || orderStatus !== 'idle'}
+                      className="w-full bg-emerald-600 text-white font-medium py-3 rounded-lg hover:bg-emerald-700 transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
+                    >
+                      {loading && <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>}
+                      {loading ? 'Menghitung rute...' : 'Cari Rute & Harga'}
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="mb-2 shrink-0 animate-in fade-in duration-300">
+                  <h2 className="text-xl font-bold text-gray-900 mb-4">Pesanan Aktif</h2>
+                  <div className="bg-gray-50 rounded-xl p-3 text-sm text-gray-700 border border-gray-200 space-y-3">
+                     <div className="flex gap-3 items-start">
+                       <span className="text-emerald-500 text-lg mt-0.5">📍</span>
+                       <div className="truncate">
+                         <span className="block text-xs text-gray-500 font-medium">Jemput di</span>
+                         <span className="font-semibold block truncate">{pickupInput || 'Titik Jemput'}</span>
+                       </div>
+                     </div>
+                     <div className="flex gap-3 items-start">
+                       <span className="text-blue-500 text-lg mt-0.5">🏁</span>
+                       <div className="truncate">
+                         <span className="block text-xs text-gray-500 font-medium">Tujuan</span>
+                         <span className="font-semibold block truncate">{destInput || 'Lokasi Tujuan'}</span>
+                       </div>
+                     </div>
+                  </div>
+                </div>
+              )}
 
               {/* State 2: Rute Ditemukan, Menunggu Konfirmasi Order */}
               {routeCoords.length > 0 && orderStatus === 'idle' && (
