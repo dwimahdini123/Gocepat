@@ -89,7 +89,10 @@ export default function CustomerProfile() {
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-gray-100">
+        <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col gap-3">
+          <a href="/merchant-register" className="w-full text-center bg-orange-50 text-orange-600 border border-orange-200 font-bold py-3 px-4 rounded-lg hover:bg-orange-100 transition-colors">
+            Buka Toko GoFood
+          </a>
           <form action={logout}>
             <button 
               type="submit" 

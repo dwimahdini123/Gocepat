@@ -21,6 +21,7 @@ export default async function Home() {
     const role = userData?.role || 'customer'
     if (role === 'admin') redirect('/admin/dashboard')
     if (role === 'driver') redirect('/driver/dashboard')
+    if (role === 'merchant') redirect('/merchant/dashboard')
     redirect('/customer/dashboard')
   }
 
@@ -74,13 +75,16 @@ export default async function Home() {
             Perjalanan aman, nyaman, dan transparan bersama GoCepat.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
+          <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-4 w-full animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
             <Link href="/register?role=customer" className="flex items-center justify-center gap-2 bg-emerald-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-emerald-700 hover:shadow-xl hover:shadow-emerald-200 hover:-translate-y-1 transition-all group">
               <span>Pesan Sekarang</span>
               <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </Link>
             <Link href="/register?role=driver" className="flex items-center justify-center gap-2 bg-white text-gray-900 border-2 border-gray-100 px-8 py-4 rounded-2xl font-bold hover:border-gray-200 hover:bg-gray-50 transition-all">
               <span>Jadi Mitra Driver</span>
+            </Link>
+            <Link href="/merchant-register" className="flex items-center justify-center gap-2 bg-orange-50 text-orange-600 border-2 border-orange-200 px-8 py-4 rounded-2xl font-bold hover:border-orange-300 hover:bg-orange-100 transition-all">
+              <span>Buka Toko GoFood</span>
             </Link>
           </div>
         </div>

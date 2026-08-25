@@ -10,7 +10,12 @@ import toast from 'react-hot-toast'
 
 const DynamicMap = dynamic(() => import('@/components/Map/CustomerMap'), { 
   ssr: false,
-  loading: () => <div className="h-full w-full bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-500">Memuat peta...</div>
+  loading: () => (
+    <div className="h-full w-full bg-emerald-50/50 animate-pulse flex flex-col items-center justify-center text-emerald-500 gap-3">
+      <svg className="w-10 h-10 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+      <span className="font-bold text-sm tracking-widest uppercase">Memuat Peta...</span>
+    </div>
+  )
 })
 
 const VEHICLE_RATES = {
@@ -50,13 +55,20 @@ export default function CustomerDashboard() {
   const [assignedDriverId, setAssignedDriverId] = useState<string | null>(null)
   const [driverLocation, setDriverLocation] = useState<[number, number] | null>(null)
 
-  // Rating State
+  // Rating State (Driver)
   const [showRatingModal, setShowRatingModal] = useState(false)
   const [showChat, setShowChat] = useState(false)
   const [orderToRate, setOrderToRate] = useState<string | null>(null)
   const [driverToRate, setDriverToRate] = useState<string | null>(null)
   const [ratingVal, setRatingVal] = useState(5)
   const [reviewText, setReviewText] = useState('')
+
+  // Rating State (Store)
+  const [showStoreRatingModal, setShowStoreRatingModal] = useState(false)
+  const [storeToRate, setStoreToRate] = useState<string | null>(null)
+  const [storeRatingVal, setStoreRatingVal] = useState(5)
+  const [storeReviewText, setStoreReviewText] = useState('')
+
 
   // Fetch History on Mount
   useEffect(() => {
@@ -126,6 +138,11 @@ export default function CustomerDashboard() {
             toast.success('Perjalanan Selesai! Terima kasih telah menggunakan GoCepat.')
             setOrderToRate(updatedOrder.id)
             setDriverToRate(updatedOrder.driver_id)
+            if (updatedOrder.order_type === 'food' && updatedOrder.store_id) {
+              setStoreToRate(updatedOrder.store_id)
+            } else {
+              setStoreToRate(null)
+            }
             setShowRatingModal(true)
             resetOrderState()
             // Refresh history
@@ -244,14 +261,42 @@ export default function CustomerDashboard() {
           .eq('user_id', driverToRate);
       }
 
-      toast.success('Terima kasih atas penilaian Anda!')
+      toast.success('Terima kasih atas penilaian Anda untuk driver!')
       setShowRatingModal(false)
-      setOrderToRate(null)
+      
+      // Jika pesanan food, lanjut ke rating toko
+      if (storeToRate) {
+        setShowStoreRatingModal(true)
+      } else {
+        setOrderToRate(null)
+      }
       setDriverToRate(null)
       setReviewText('')
       setRatingVal(5)
-    } catch (err) {
-      toast.error('Gagal mengirim penilaian.')
+    } catch (err: any) {
+      toast.error('Gagal mengirim rating: ' + err.message)
+    }
+  }
+
+  const submitStoreRating = async () => {
+    if (!orderToRate || !storeToRate) return;
+    try {
+      const { error } = await supabase.rpc('rate_store', {
+        p_order_id: orderToRate,
+        p_rating: storeRatingVal,
+        p_review: storeReviewText
+      });
+      if (error) throw error;
+
+      toast.success('Terima kasih atas ulasan restoran Anda!')
+    } catch (err: any) {
+      toast.error('Gagal mengirim rating toko: ' + err.message)
+    } finally {
+      setShowStoreRatingModal(false)
+      setOrderToRate(null)
+      setStoreToRate(null)
+      setStoreRatingVal(5)
+      setStoreReviewText('')
     }
   }
 
@@ -397,7 +442,7 @@ export default function CustomerDashboard() {
     <div className="flex h-screen flex-col bg-gray-100 relative overflow-hidden pb-16">
       
       {/* Header Floating */}
-      <div className="absolute top-0 left-0 right-0 z-20 p-4 pt-safe pointer-events-none">
+      <div className="absolute top-0 left-0 right-0 z-40 p-4 pt-safe pointer-events-none">
         <div className="bg-white/90 backdrop-blur-md shadow-lg rounded-full px-5 py-3 inline-block pointer-events-auto border border-white/20">
           <h1 className="text-xl font-extrabold text-emerald-600 tracking-tight">GoCepat</h1>
         </div>
@@ -416,14 +461,24 @@ export default function CustomerDashboard() {
       </div>
 
       {/* Bottom Sheet Card */}
-      <div className="absolute bottom-16 left-0 right-0 z-20 flex justify-center p-4">
+      <div className="absolute bottom-16 left-0 right-0 z-40 flex justify-center p-4">
         <div className="bg-white w-full max-w-lg rounded-3xl shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.3)] overflow-hidden transition-all duration-300 transform">
-          <div className="p-6">
+          <div className="p-6 max-h-[80vh] overflow-y-auto">
 
 
               {orderStatus === 'idle' ? (
                 <>
-                  <h2 className="text-xl font-bold text-gray-900 mb-6 shrink-0">Mau ke mana hari ini?</h2>
+                  <div className="flex gap-4 mb-6">
+                    <div className="flex-1 bg-emerald-50 text-emerald-800 p-4 rounded-2xl flex flex-col items-center justify-center border-2 border-emerald-500 shadow-sm cursor-default">
+                       <span className="text-3xl mb-1">🏍️</span>
+                       <span className="font-bold text-sm">GoRide / Car</span>
+                    </div>
+                    <Link href="/customer/food" className="flex-1 bg-white text-gray-700 p-4 rounded-2xl flex flex-col items-center justify-center border-2 border-gray-100 hover:border-orange-500 hover:bg-orange-50 hover:text-orange-700 shadow-sm transition-all hover:-translate-y-1">
+                       <span className="text-3xl mb-1">🍔</span>
+                       <span className="font-bold text-sm">GoFood</span>
+                    </Link>
+                  </div>
+                  <h2 className="text-xl font-bold text-gray-900 mb-4 shrink-0">Mau ke mana hari ini?</h2>
                   
                   <form onSubmit={handleSearch} className="space-y-4 shrink-0">
                     <div>
@@ -667,7 +722,7 @@ export default function CustomerDashboard() {
       {/* RATING MODAL */}
       {showRatingModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm text-center">
+          <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm text-center max-h-[90vh] overflow-y-auto">
             <h3 className="text-xl font-bold text-gray-900 mb-2">Beri Penilaian Driver</h3>
             <p className="text-sm text-gray-500 mb-6">Bagaimana pengalaman perjalanan Anda?</p>
             
@@ -698,7 +753,59 @@ export default function CustomerDashboard() {
               Kirim Penilaian
             </button>
             <button 
-              onClick={() => setShowRatingModal(false)}
+              onClick={() => {
+                setShowRatingModal(false)
+                if (storeToRate) setShowStoreRatingModal(true)
+                else setOrderToRate(null)
+                setDriverToRate(null)
+              }}
+              className="w-full mt-2 text-gray-500 font-medium py-3 px-4 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Nanti Saja
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STORE RATING MODAL */}
+      {showStoreRatingModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm text-center max-h-[90vh] overflow-y-auto">
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Beri Penilaian Restoran</h3>
+            <p className="text-sm text-gray-500 mb-6">Bagaimana kualitas makanan dan pelayanan tokonya?</p>
+            
+            <div className="flex justify-center gap-2 mb-6">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button 
+                  key={star} 
+                  onClick={() => setStoreRatingVal(star)}
+                  className={`text-4xl transition-colors ${star <= storeRatingVal ? 'text-orange-400' : 'text-gray-200'}`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+
+            <textarea 
+              value={storeReviewText}
+              onChange={(e) => setStoreReviewText(e.target.value)}
+              placeholder="Tulis ulasan tentang makanan (opsional)..."
+              className="w-full bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm mb-6 focus:ring-orange-500 focus:border-orange-500"
+              rows={3}
+            />
+
+            <button 
+              onClick={submitStoreRating}
+              className="w-full bg-orange-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-orange-700 transition-colors"
+            >
+              Kirim Penilaian
+            </button>
+            <button 
+              onClick={() => {
+                setShowStoreRatingModal(false)
+                setOrderToRate(null)
+                setStoreToRate(null)
+              }}
               className="w-full mt-2 text-gray-500 font-medium py-3 px-4 rounded-lg hover:bg-gray-50 transition-colors"
             >
               Nanti Saja

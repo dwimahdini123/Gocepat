@@ -10,7 +10,12 @@ import toast from 'react-hot-toast'
 
 const DynamicMap = dynamic(() => import('@/components/Map/CustomerMap'), { 
   ssr: false,
-  loading: () => <div className="h-[60vh] w-full bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-500">Memuat peta...</div>
+  loading: () => (
+    <div className="h-full w-full bg-emerald-50/50 animate-pulse flex flex-col items-center justify-center text-emerald-500 gap-3">
+      <svg className="w-10 h-10 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+      <span className="font-bold text-sm tracking-widest uppercase">Memuat Peta...</span>
+    </div>
+  )
 })
 
 interface Order {
@@ -24,6 +29,9 @@ interface Order {
   status: string;
   created_at: string;
   users?: { name: string };
+  order_type?: string;
+  store_id?: string;
+  delivery_fee?: number;
 }
 
 export default function DriverDashboard() {
@@ -35,6 +43,7 @@ export default function DriverDashboard() {
   const [isApproved, setIsApproved] = useState(false)
   const [vehicleType, setVehicleType] = useState<string>('motorcycle')
   const [showChat, setShowChat] = useState(false)
+  const [foodDetails, setFoodDetails] = useState<any>(null)
   
   const [loading, setLoading] = useState(true)
   const [driverId, setDriverId] = useState<string | null>(null)
@@ -157,19 +166,35 @@ export default function DriverDashboard() {
     }
   }, [supabase, isOnline, driverId, vehicleType])
 
+  useEffect(() => {
+    if (myOrder && myOrder.order_type === 'food') {
+      const fetchFoodDetails = async () => {
+        const { data: store } = await supabase.from('stores').select('nama_toko').eq('id', myOrder.store_id).single()
+        const { data: items } = await supabase.from('order_items').select('quantity, price_at_order, products(nama_produk)').eq('order_id', myOrder.id)
+        setFoodDetails({ storeName: store?.nama_toko, items: items || [] })
+      }
+      fetchFoodDetails()
+    } else {
+      setFoodDetails(null)
+    }
+  }, [myOrder, supabase])
+
   const acceptOrder = async (order: Order) => {
     if (!driverId || !isApproved) return
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('orders')
         .update({ status: 'accepted', driver_id: driverId })
         .eq('id', order.id)
+        .eq('status', 'pending') // Proteksi race condition
+        .select()
+        .single()
       
-      if (!error) {
+      if (!error && data) {
         setMyOrder({ ...order, status: 'accepted' })
         toast.success('Order berhasil diterima!')
       } else {
-        toast.error('Gagal menerima order: ' + error.message)
+        toast.error('Gagal menerima: Order mungkin sudah diambil driver lain.')
       }
     } catch (err) {
       console.error(err)
@@ -212,7 +237,7 @@ export default function DriverDashboard() {
     <div className="flex h-screen flex-col bg-gray-100 relative overflow-hidden pb-16">
       
       {/* Header Floating */}
-      <div className="absolute top-0 left-0 right-0 z-20 p-4 pt-safe pointer-events-none flex justify-between items-start">
+      <div className="absolute top-0 left-0 right-0 z-40 p-4 pt-safe pointer-events-none flex justify-between items-start">
         <div className="bg-white/90 backdrop-blur-md shadow-lg rounded-full px-5 py-3 inline-block pointer-events-auto border border-white/20">
           <h1 className="text-xl font-extrabold text-emerald-600 tracking-tight">GoDriver</h1>
         </div>
@@ -239,9 +264,9 @@ export default function DriverDashboard() {
       </div>
 
       {/* Bottom Sheet Card */}
-      <div className="absolute bottom-16 left-0 right-0 z-20 flex justify-center p-4 pointer-events-none">
+      <div className="absolute bottom-16 left-0 right-0 z-40 flex justify-center p-4 pointer-events-none">
         <div className="bg-white w-full max-w-lg rounded-3xl shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.3)] overflow-hidden transition-all duration-300 transform pointer-events-auto">
-          <div className="p-6">
+          <div className="p-6 max-h-[80vh] overflow-y-auto">
             <div className="flex flex-col h-full">
               {isOnline && !myOrder && isApproved && (
                 <div className="flex justify-center mb-6">
@@ -265,13 +290,30 @@ export default function DriverDashboard() {
                 <div>
                   <h2 className="text-lg font-semibold text-emerald-600 mb-4 flex items-center gap-2 shrink-0">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    Order Aktif
+                    Order Aktif {myOrder.order_type === 'food' ? '🍔 GoFood' : '🏍️ GoRide'}
                   </h2>
                   <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 shrink-0">
                     <div className="flex justify-between items-start mb-4">
-                      <p className="font-semibold text-gray-900">Antar {myOrder.users?.name || 'Penumpang'}</p>
+                      <p className="font-semibold text-gray-900">
+                        {myOrder.order_type === 'food' 
+                          ? `Antar Pesanan ke ${myOrder.users?.name || 'Customer'}` 
+                          : `Antar ${myOrder.users?.name || 'Penumpang'}`}
+                      </p>
                       <span className="bg-emerald-100 text-emerald-800 text-sm font-bold px-3 py-1 rounded-full">Rp {myOrder.price.toLocaleString('id-ID')}</span>
                     </div>
+
+                    {myOrder.order_type === 'food' && foodDetails && (
+                      <div className="mb-4 bg-white p-3 rounded-lg border border-gray-100">
+                        <p className="text-xs font-bold text-gray-500 mb-2">AMBIL DI: <span className="text-orange-600">{foodDetails.storeName}</span></p>
+                        <ul className="text-sm space-y-1">
+                          {foodDetails.items?.map((item: any, idx: number) => (
+                            <li key={idx} className="flex justify-between">
+                              <span>{item.quantity}x {item.products?.nama_produk}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     
                     <div className="space-y-3">
                       {myOrder.status === 'accepted' && (
@@ -280,7 +322,7 @@ export default function DriverDashboard() {
                           onClick={() => updateOrderStatus('heading_to_pickup')}
                           className="w-full bg-emerald-600 text-white font-medium py-3 rounded-lg hover:bg-emerald-700 transition-colors"
                         >
-                          Saya Sudah Sampai di Titik Jemput
+                          {myOrder.order_type === 'food' ? 'Sudah Tiba di Restoran' : 'Saya Sudah Sampai di Titik Jemput'}
                         </button>
                       )}
                       
@@ -290,7 +332,7 @@ export default function DriverDashboard() {
                           onClick={() => updateOrderStatus('in_progress')}
                           className="w-full bg-blue-600 text-white font-medium py-3 rounded-lg hover:bg-blue-700 transition-colors"
                         >
-                          Mulai Perjalanan
+                          {myOrder.order_type === 'food' ? 'Mulai Antar Pesanan' : 'Mulai Perjalanan'}
                         </button>
                       )}
                       
@@ -354,7 +396,10 @@ export default function DriverDashboard() {
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                               </div>
                               <div>
-                                <p className="font-semibold text-gray-900 text-sm">{order.users?.name || 'Penumpang Baru'}</p>
+                                <p className="font-semibold text-gray-900 text-sm">{order.users?.name || 'Customer'}</p>
+                                <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${order.order_type === 'food' ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                                  {order.order_type === 'food' ? '🍔 GoFood' : '🏍️ GoRide'}
+                                </span>
                               </div>
                             </div>
                             <span className="bg-emerald-100 text-emerald-800 text-sm font-bold px-2 py-1 rounded">Rp {order.price.toLocaleString('id-ID')}</span>

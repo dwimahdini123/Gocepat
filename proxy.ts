@@ -70,6 +70,7 @@ export async function proxy(request: NextRequest) {
       pathname.startsWith('/admin') ||
       pathname.startsWith('/driver') ||
       pathname.startsWith('/customer') ||
+      pathname.startsWith('/merchant') ||
       pathname.startsWith('/dashboard') ||
       pathname.startsWith('/order') ||
       pathname.startsWith('/riwayat') ||
