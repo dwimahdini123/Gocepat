@@ -84,7 +84,7 @@ export default async function Home() {
               <span>Jadi Mitra Driver</span>
             </Link>
             <Link href="/merchant-register" className="flex items-center justify-center gap-2 bg-orange-50 text-orange-600 border-2 border-orange-200 px-8 py-4 rounded-2xl font-bold hover:border-orange-300 hover:bg-orange-100 transition-all">
-              <span>Buka Toko GoFood</span>
+              <span>Buka Toko GoUMKM</span>
             </Link>
           </div>
         </div>

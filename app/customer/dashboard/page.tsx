@@ -475,7 +475,7 @@ export default function CustomerDashboard() {
                     </div>
                     <Link href="/customer/food" className="flex-1 bg-white text-gray-700 p-4 rounded-2xl flex flex-col items-center justify-center border-2 border-gray-100 hover:border-orange-500 hover:bg-orange-50 hover:text-orange-700 shadow-sm transition-all hover:-translate-y-1">
                        <span className="text-3xl mb-1">🍔</span>
-                       <span className="font-bold text-sm">GoFood</span>
+                       <span className="font-bold text-sm">GoUMKM</span>
                     </Link>
                   </div>
                   <h2 className="text-xl font-bold text-gray-900 mb-4 shrink-0">Mau ke mana hari ini?</h2>

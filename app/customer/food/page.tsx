@@ -19,7 +19,7 @@ export default async function FoodPage() {
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
           </Link>
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight leading-tight">GoFood</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight leading-tight">GoUMKM</h1>
             <p className="text-orange-100 text-sm font-medium">Mau makan apa hari ini?</p>
           </div>
         </div>

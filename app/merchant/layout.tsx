@@ -62,7 +62,7 @@ export default async function MerchantLayout({
             <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center shadow-md shadow-orange-200">
               <span className="text-white font-bold">G</span>
             </div>
-            <span className="text-xl font-black bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">GoFood Merchant</span>
+            <span className="text-xl font-black bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-transparent">GoUMKM Merchant</span>
           </div>
           
           <nav className="space-y-2">
